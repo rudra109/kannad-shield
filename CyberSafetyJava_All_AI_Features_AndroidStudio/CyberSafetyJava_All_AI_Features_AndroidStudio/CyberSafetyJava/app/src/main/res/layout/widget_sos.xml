@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:padding="12dp" android:background="#07111F">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CyberShield" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="15sp" />
+    <Button android:id="@+id/widget_sos_button" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp" android:text="SOS" android:textStyle="bold" android:textColor="#FFFFFF" android:backgroundTint="#F0445E" />
+</LinearLayout>

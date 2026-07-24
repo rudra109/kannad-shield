@@ -1,0 +1,2 @@
+-keep class com.cybersafety.guardian.data.** { *; }
+-keep class com.cybersafety.guardian.core.** { *; }

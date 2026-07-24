@@ -1,0 +1,41 @@
+package com.cybersafety.guardian.features.settings;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+public class VoiceTriggerServiceTest {
+
+    @Test
+    public void testExactMatch() {
+        ArrayList<String> matches = new ArrayList<>(Arrays.asList("help help"));
+        assertTrue(VoiceTriggerService.matchesPhrase(matches, "help help"));
+    }
+
+    @Test
+    public void testSentenceMatch() {
+        ArrayList<String> matches = new ArrayList<>(Arrays.asList("please help help right now"));
+        assertTrue(VoiceTriggerService.matchesPhrase(matches, "help help"));
+    }
+
+    @Test
+    public void testCaseInsensitiveMatch() {
+        ArrayList<String> matches = new ArrayList<>(Arrays.asList("HELP HELP"));
+        assertTrue(VoiceTriggerService.matchesPhrase(matches, "help help"));
+    }
+
+    @Test
+    public void testMismatch() {
+        ArrayList<String> matches = new ArrayList<>(Arrays.asList("i am safe", "hello world"));
+        assertFalse(VoiceTriggerService.matchesPhrase(matches, "help help"));
+    }
+
+    @Test
+    public void testNullOrEmpty() {
+        assertFalse(VoiceTriggerService.matchesPhrase(null, "help help"));
+        assertFalse(VoiceTriggerService.matchesPhrase(new ArrayList<>(), "help help"));
+        assertFalse(VoiceTriggerService.matchesPhrase(new ArrayList<>(Arrays.asList("help help")), null));
+        assertFalse(VoiceTriggerService.matchesPhrase(new ArrayList<>(Arrays.asList("help help")), ""));
+    }
+}

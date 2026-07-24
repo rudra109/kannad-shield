@@ -1,0 +1,11 @@
+Firebase configuration location
+===============================
+
+After registering Android package com.cybersafety.guardian in Firebase, download google-services.json and place it in this exact folder:
+
+CyberSafetyJava/app/google-services.json
+
+Final path beside this file:
+CyberSafetyJava/app/google-services.json
+
+Do not rename it, do not place it in the project root, and do not put ngrok tokens or Kaggle credentials in it.

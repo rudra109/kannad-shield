@@ -44,9 +44,9 @@ async function request(url, options = {}) {
         return {
           total: 12,
           incidents: [
-            { id: 'inc-1234', category: 'phishing', incident_type: 'financial_fraud', severity: 85, status: 'open', description: 'User received a fake bank SMS with a malicious link.', created_at: new Date().toISOString(), ai_flags: [{ module: 'phishing', score: 92, flag_for_review: true }] },
-            { id: 'inc-5678', category: 'stalking', incident_type: 'physical_threat', severity: 72, status: 'under_review', description: 'Stalking complaint via SOS app.', created_at: new Date(Date.now() - 3600000).toISOString(), ai_flags: [] },
-            { id: 'inc-9012', category: 'fake_profile', incident_type: 'impersonation', severity: 45, status: 'resolved', description: 'Fake instagram profile reported.', created_at: new Date(Date.now() - 86400000).toISOString(), ai_flags: [{ module: 'social', score: 60, flag_for_review: false }] },
+            { id: 'inc-1234', category: 'phishing', incident_type: 'cyber', severity: 85, status: 'open', description: 'User received a fake bank SMS with a malicious link.', created_at: new Date().toISOString(), reporter_name: 'Demo User', reporter_phone: '9999999999', lat: null, lng: null, ai_flags: [{ module: 'phishing', score: 92, flag_for_review: true }] },
+            { id: 'inc-5678', category: 'sos', incident_type: 'physical', severity: 80, status: 'dispatched', description: 'SOS triggered from Android app.', created_at: new Date(Date.now() - 3600000).toISOString(), reporter_name: 'Android Demo User', reporter_phone: '9999999999', lat: 23.0225, lng: 72.5714, ai_flags: [] },
+            { id: 'inc-9012', category: 'fake_profile', incident_type: 'cyber', severity: 45, status: 'resolved', description: 'Fake instagram profile reported via FIR.', created_at: new Date(Date.now() - 86400000).toISOString(), reporter_name: 'Demo User', lat: null, lng: null, ai_flags: [{ module: 'social', score: 60, flag_for_review: false }] },
           ],
         };
       } else {
@@ -109,6 +109,17 @@ export const api = {
     getCaseLinks: (id) => request(`${CYBER_BASE}/police/incidents/${id}/case-links`),
     draftFIR: (id) =>
       request(`${CYBER_BASE}/police/fir/${id}/draft`, { method: 'POST' }),
+    // ── Mobile-specific feeds ──────────────────────────────────
+    // SOS triggers from Android (incident_type = 'physical')
+    listSosAlerts: (params = {}) => {
+      const q = new URLSearchParams({ ...params, type: 'physical', page_size: 20 }).toString();
+      return request(`${CYBER_BASE}/police/incidents?${q}`);
+    },
+    // FIR reports from Android (incident_type = 'cyber')
+    listFirAlerts: (params = {}) => {
+      const q = new URLSearchParams({ ...params, type: 'cyber', page_size: 20 }).toString();
+      return request(`${CYBER_BASE}/police/incidents?${q}`);
+    },
   },
 
   // ── Incidents (SOS) ─────────────────────────────────────────

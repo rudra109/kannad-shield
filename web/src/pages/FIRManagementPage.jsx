@@ -2,59 +2,9 @@
 //  FIR Management Page — FIR List + Auto-Draft + Status Tracking
 //  Phase 2.6 of POLICE_DASHBOARD_EXPANSION_ROADMAP
 // =============================================================
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileText, Plus, Filter, ChevronDown, ChevronUp, CheckCircle2, Clock, AlertTriangle, XCircle, BrainCircuit, Copy, Check } from 'lucide-react';
-
-const FIR_DATA = [
-  {
-    id: 'FIR-2024-08821',
-    complainant: 'Anjali Mishra (Age 24)',
-    offense: 'Cyber Stalking + Online Harassment',
-    ipc: '354-D, 507, 509 (BNS 2023)',
-    registered: '2024-11-21 14:35:47',
-    registeredBy: 'ASI Rajesh Patel (Badge #2847)',
-    severity: 'critical',
-    status: 'registered',
-    investigator: 'SI Shreya Nair (Badge #1923)',
-    evidence: 12,
-    progressPct: 70,
-    progress: ['Evidence Collected ✅ (12/12)', 'AI Threat Assessment ✅ (Severity: EXTREME)', 'Suspect Identification 🔄 (2/4)', 'Preliminary Investigation 🔄 (70%)', 'Prosecutor Review ⏳'],
-    nextHearing: 'TBD',
-    description: 'Anjali reported receiving harassing messages and deepfake morphing attacks via WhatsApp & Instagram from unknown perpetrators since 2024-11-15. Suspect demands ₹100k.',
-  },
-  {
-    id: 'FIR-2024-08819',
-    complainant: 'Priya Desai (Age 31)',
-    offense: 'Financial Fraud via Phishing',
-    ipc: 'BNS 318(4), IT Act 66D',
-    registered: '2024-11-20 10:22:00',
-    registeredBy: 'SI Shreya Nair (Badge #1923)',
-    severity: 'warn',
-    status: 'under_investigation',
-    investigator: 'SI Amit Verma (Badge #2156)',
-    evidence: 5,
-    progressPct: 45,
-    progress: ['Evidence Collected ✅ (5/5)', 'AI Threat Assessment ✅', 'Suspect Identification ⏳ (0/1)', 'Bank Coordination 🔄', 'Prosecutor Review ⏳'],
-    nextHearing: 'TBD',
-    description: 'Victim received a fake bank SMS with a malicious link and transferred ₹45,000 to fraudulent account.',
-  },
-  {
-    id: 'FIR-2024-08799',
-    complainant: 'Meena Shah (Age 27)',
-    offense: 'Blackmail + Deepfake Images',
-    ipc: '383, 386, 67A IT Act',
-    registered: '2024-11-15 09:00:00',
-    registeredBy: 'ASI Rajesh Patel (Badge #2847)',
-    severity: 'critical',
-    status: 'closed',
-    investigator: 'SI Shreya Nair (Badge #1923)',
-    evidence: 9,
-    progressPct: 100,
-    progress: ['Evidence Collected ✅', 'AI Threat Assessment ✅', 'Suspect Identified ✅', 'Arrest Made ✅', 'Prosecution Filed ✅'],
-    nextHearing: '2024-12-10',
-    description: 'Suspect created morphed images and demanded ₹200k. Suspect arrested after IP trace.',
-  },
-];
+import api from '../services/api.js';
 
 const STATUS_CONFIG = {
   registered: { label: 'Registered', color: 'var(--accent)', icon: <FileText size={10} /> },
@@ -234,8 +184,48 @@ function AutoDraftPanel({ onClose }) {
 export default function FIRManagementPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showDraft, setShowDraft] = useState(false);
+  const [firs, setFirs] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = statusFilter === 'all' ? FIR_DATA : FIR_DATA.filter(f => f.status === statusFilter);
+  useEffect(() => {
+    async function fetchFIRs() {
+      setLoading(true);
+      try {
+        const res = await api.police.listIncidents({ page: 1, page_size: 50 });
+        const mapped = (res.incidents || []).map(inc => ({
+          id: inc.id,
+          complainant: inc.reporter_name || 'Unknown',
+          offense: (inc.category || '').replace(/_/g, ' ').toUpperCase(),
+          ipc: 'Pending Review',
+          registered: new Date(inc.created_at).toLocaleString(),
+          registeredBy: 'System',
+          severity: inc.severity >= 70 ? 'critical' : inc.severity >= 40 ? 'warn' : 'safe',
+          status: inc.status === 'open' ? 'registered' : 
+                  inc.status === 'escalated' ? 'escalated' : 
+                  ['resolved', 'closed'].includes(inc.status) ? 'closed' : 
+                  'under_investigation',
+          investigator: inc.assigned_officer_id || 'Unassigned',
+          evidence: 0,
+          progressPct: inc.status === 'closed' ? 100 : ['open', 'under_review'].includes(inc.status) ? 30 : 10,
+          progress: [`Status: ${inc.status.replace(/_/g, ' ')}`],
+          nextHearing: 'TBD',
+          description: inc.description || 'No description provided.',
+        }));
+        setFirs(mapped);
+        setTotal(res.total || 0);
+      } catch (e) {
+        console.error('Failed to fetch FIRs', e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchFIRs();
+    const interval = setInterval(fetchFIRs, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const filtered = statusFilter === 'all' ? firs : firs.filter(f => f.status === statusFilter);
 
   return (
     <div className="hud-panel animate-in" style={{
@@ -253,10 +243,10 @@ export default function FIRManagementPage() {
       {/* Stats */}
       <div style={{ padding: '10px 18px', display: 'flex', gap: 24, borderBottom: '1px solid var(--hud-border)', background: 'rgba(255,255,255,0.3)' }}>
         {[
-          { label: 'Total FIRs', value: '488', color: 'var(--text-primary)' },
-          { label: 'Active', value: '189', color: 'var(--accent)' },
-          { label: 'Closed', value: '254', color: 'var(--safe)' },
-          { label: 'Escalated', value: '45', color: 'var(--critical)' },
+          { label: 'Total FIRs', value: total.toString(), color: 'var(--text-primary)' },
+          { label: 'Active', value: firs.filter(f => f.status !== 'closed').length.toString(), color: 'var(--accent)' },
+          { label: 'Closed', value: firs.filter(f => f.status === 'closed').length.toString(), color: 'var(--safe)' },
+          { label: 'Escalated', value: firs.filter(f => f.status === 'escalated').length.toString(), color: 'var(--critical)' },
         ].map(s => (
           <div key={s.label}>
             <div style={{ fontSize: '0.58rem', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{s.label}</div>

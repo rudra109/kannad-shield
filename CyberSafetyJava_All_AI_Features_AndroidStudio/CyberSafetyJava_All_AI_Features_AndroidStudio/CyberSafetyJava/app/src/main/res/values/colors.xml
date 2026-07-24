@@ -1,0 +1,13 @@
+<resources>
+    <color name="navy">#07111F</color>
+    <color name="navy_2">#0E1B2D</color>
+    <color name="surface">#F5F7FB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="primary">#6C63FF</color>
+    <color name="danger">#F0445E</color>
+    <color name="success">#1AA981</color>
+    <color name="warning">#F2A93B</color>
+    <color name="text_primary">#102034</color>
+    <color name="text_secondary">#637083</color>
+    <color name="divider">#E4E9F1</color>
+</resources>

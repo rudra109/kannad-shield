@@ -2,7 +2,7 @@
 //  Incident Queue — HUD Panel Design
 // =============================================================
 import { useState, useEffect } from 'react';
-import { RefreshCw, XCircle, FileText, ChevronRight, Filter, Cpu, CheckCircle2 } from 'lucide-react';
+import { RefreshCw, XCircle, FileText, ChevronRight, Filter, Cpu, CheckCircle2, Smartphone, Zap, MapPin, ExternalLink } from 'lucide-react';
 import api from '../services/api.js';
 import AIRiskBadge from './AIRiskBadge.jsx';
 import EvidenceViewer from './EvidenceViewer.jsx';
@@ -150,19 +150,42 @@ export default function IncidentQueue({ onSelectIncident }) {
                         <div
                           key={inc.id}
                           className={`case-file ${selected?.id === inc.id ? 'selected' : ''}`}
-                          style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 20px', borderBottom: '1px solid var(--hud-border)' }}
+                          style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 20px', borderBottom: '1px solid var(--hud-border)',
+                            borderLeft: inc.incident_type === 'physical' ? '3px solid var(--critical)' :
+                                        inc.incident_type === 'cyber' && inc.reporter_phone === '9999999999' ? '3px solid var(--accent)' : 'none',
+                          }}
                           onClick={() => handleSelect(inc)}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                             <div className="case-num">
                               <div className="case-num-id">🆔 #{inc.id || 'SOS-004521'}</div>
                             </div>
-                            <div className="case-num-time">[{timeSince(inc.created_at)}]</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              {/* Android origin badges */}
+                              {inc.incident_type === 'physical' && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(239,68,68,0.15)', color: 'var(--critical)', border: '1px solid rgba(239,68,68,0.4)', textTransform: 'uppercase' }}>
+                                  <Zap size={8} /> SOS
+                                </span>
+                              )}
+                              {inc.incident_type === 'cyber' && inc.reporter_phone && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', textTransform: 'uppercase' }}>
+                                  <Smartphone size={8} /> FIR
+                                </span>
+                              )}
+                              <div className="case-num-time">[{timeSince(inc.created_at)}]</div>
+                            </div>
                           </div>
                           
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
-                            <div style={{ marginBottom: 4 }}>📍 <b>Location:</b> {location}</div>
-                            <div style={{ marginBottom: 4 }}>👤 <b>Caller:</b> {caller}</div>
+                            <div style={{ marginBottom: 4 }}>📍 <b>Location:</b>{' '}
+                              {inc.lat && inc.lng && inc.lat !== 0
+                                ? <a href={`https://www.google.com/maps?q=${inc.lat},${inc.lng}`} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
+                                    {Number(inc.lat).toFixed(4)}, {Number(inc.lng).toFixed(4)} <ExternalLink size={9} />
+                                  </a>
+                                : location
+                              }
+                            </div>
+                            <div style={{ marginBottom: 4 }}>👤 <b>Caller:</b> {inc.reporter_name || caller}</div>
                             <div style={{ marginBottom: 4 }}>🚨 <b>Threat:</b> {(inc.category || '').replace(/_/g, ' ')} {inc.description ? `- ${inc.description}` : ''}</div>
                             <div style={{ marginBottom: 4 }}>📱 <b>Signal:</b> {signal} | <b>Battery:</b> {battery} | ❤️ <b>HR:</b> {heartRate}</div>
                             {assigned ? (

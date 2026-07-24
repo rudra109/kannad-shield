@@ -166,3 +166,20 @@ CREATE INDEX idx_refresh_tokens_hash       ON refresh_tokens(token_hash);
 -- -----------------------------------------------------------------
 INSERT INTO police_officers (badge_no, name, station, role, totp_secret)
 VALUES ('ACP-001', 'Demo Officer', 'Cyber Crime Branch Ahmedabad', 'officer', 'DEMO_TOTP_SECRET_CHANGE_ME');
+
+-- -----------------------------------------------------------------
+-- SEED: Android demo user account
+--   Used by ApiClient.java on the mobile app.
+--   Phone: 9999999999  |  Password: dummy_password_123
+--   Hash = SHA-256(password + JWT_SECRET_default)
+--   pgcrypto digest() computes this at init time so it is always correct.
+-- -----------------------------------------------------------------
+INSERT INTO users (phone, full_name, password_hash, preferred_language)
+VALUES (
+    '9999999999',
+    'Android Demo User',
+    -- Computed as SHA-256('dummy_password_123' || 'change_me_to_a_long_random_string_min_32_chars')
+    encode(digest('dummy_password_123' || 'change_me_to_a_long_random_string_min_32_chars', 'sha256'), 'hex'),
+    'en'
+) ON CONFLICT (phone) DO NOTHING;
+

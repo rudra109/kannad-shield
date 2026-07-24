@@ -1,0 +1,107 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Firebase is enabled automatically after google-services.json is placed in app/.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+android {
+    namespace 'com.cybersafety.guardian'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.cybersafety.guardian'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        vectorDrawables.useSupportLibrary = false
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  API URL Configuration
+    //  ► Emulator:     10.0.2.2 maps to host machine's localhost
+    //  ► Real Device:  Must use your PC's WiFi LAN IP (run 'ipconfig')
+    //                  Find the IP under "Wireless LAN adapter Wi-Fi"
+    //                  Example: 192.168.1.5, 192.168.0.100, etc.
+    //
+    //  HOW TO SWITCH:
+    //    Running on emulator  → productFlavors { emulator { ... } }
+    //    Running on real phone → productFlavors { realDevice { ... } }
+    //  Or just edit REAL_DEVICE_IP below and use the 'realDevice' build.
+    // ─────────────────────────────────────────────────────────────────
+    def REAL_DEVICE_IP = "127.0.0.1"  // Using adb reverse for USB tunnel
+
+    flavorDimensions "target"
+    productFlavors {
+        // Use this when running on the Android Emulator
+        emulator {
+            dimension "target"
+            buildConfigField 'String', 'API_BASE_URL', '"http://10.0.2.2:8888"'
+        }
+        // Use this when running on a real Android device over WiFi
+        realDevice {
+            dimension "target"
+            buildConfigField 'String', 'API_BASE_URL', "\"http://${REAL_DEVICE_IP}:8888\""
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField 'boolean', 'DEMO_MODE', 'true'
+            // API_BASE_URL is set per flavor (emulator / realDevice)
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            buildConfigField 'boolean', 'DEMO_MODE', 'true'
+            // API_BASE_URL is set per flavor (emulator / realDevice)
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+    buildFeatures { buildConfig true }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation platform('com.google.firebase:firebase-bom:34.16.0')
+    implementation 'com.google.firebase:firebase-config'
+    
+    // CameraX for IEECS Module 2
+    def camerax_version = "1.3.1"
+    implementation "androidx.camera:camera-core:${camerax_version}"
+    implementation "androidx.camera:camera-camera2:${camerax_version}"
+    implementation "androidx.camera:camera-lifecycle:${camerax_version}"
+    implementation "androidx.camera:camera-video:${camerax_version}"
+    implementation "androidx.camera:camera-view:${camerax_version}"
+    
+    // Play Services Location for IEECS GPS Telemetry
+    implementation 'com.google.android.gms:play-services-location:21.1.0'
+
+    // AndroidX Security for IEECS Module 3
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+
+    // WorkManager and OkHttp for IEECS Module 4
+    implementation 'androidx.work:work-runtime:2.9.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // Lifecycle Service for EmergencyEvidenceService
+    implementation 'androidx.lifecycle:lifecycle-service:2.8.7'
+
+    testImplementation 'junit:junit:4.13.2'
+}

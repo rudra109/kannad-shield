@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Allow FileProvider access to internal cache dir (used for camera profile photo) -->
+    <cache-path name="camera_cache" path="." />
+    <files-path name="profile_files" path="." />
+</paths>

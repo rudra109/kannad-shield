@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "830485383341",
+    "project_id": "kanadshieldhackathon",
+    "storage_bucket": "kanadshieldhackathon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:830485383341:android:625f5dcba48e1fcaf2de24",
+        "android_client_info": {
+          "package_name": "com.cybersafety.guardian"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCO5yl66ahC1aBHch1v-2blp0hX1JjfWE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

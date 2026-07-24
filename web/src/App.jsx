@@ -1,9 +1,9 @@
 // =============================================================
 //  App — Sentinel HUD Layout Controller
 // =============================================================
-import { useState, useEffect, createContext } from 'react';
+import { useState, useEffect, createContext, useRef } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { ShieldAlert, LayoutDashboard, ListFilter, FileSearch, LogOut, Search, Activity, UserSearch, Lock, TrendingUp, AlertOctagon, FileText, Radio, Layers, BarChart2, Bell, Microscope, BookOpen } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, ListFilter, FileSearch, LogOut, Search, Activity, UserSearch, Lock, TrendingUp, AlertOctagon, FileText, Radio, Layers, BarChart2, Bell, Microscope, BookOpen, Smartphone, Zap } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -21,9 +21,13 @@ import AuditPage from './pages/AuditPage.jsx';
 import TrainingPage from './pages/TrainingPage.jsx';
 import LiveMap from './components/LiveMap.jsx';
 import RedZonePanel from './components/RedZonePanel.jsx';
+import MobileAlertsPanel from './components/MobileAlertsPanel.jsx';
 import api from './services/api.js';
 
 export const LiveIncidentContext = createContext(null);
+
+// ── SOS Badge Context — shared between nav + layout ───────────
+export const SosBadgeContext = createContext({ sosBadge: 0, setSosBadge: () => {} });
 
 function ProtectedRoute({ children }) {
   const { officer } = useAuth();
@@ -33,6 +37,7 @@ function ProtectedRoute({ children }) {
 // ── FLOATING NAVIGATION DOCK ──────────────────────────────────
 function HUDNavigation() {
   const { officer, logout } = useAuth();
+  const { sosBadge } = useContext(SosBadgeContext);
 
   const navItems = [
   // Phase 1–2
@@ -69,6 +74,29 @@ function HUDNavigation() {
           {item.icon} {item.label}
         </NavLink>
       ))}
+      <div style={{ width: 1, height: 24, background: 'var(--hud-border)', margin: '0 8px' }} />
+      {/* Mobile Alerts — Android SOS + FIR feed */}
+      <NavLink
+        to="/mobile-alerts"
+        id="nav-mobile-alerts"
+        className={({ isActive }) => `hud-dock-item ${isActive ? 'active' : ''}`}
+        style={{ position: 'relative' }}
+      >
+        <Smartphone size={15} /> Mobile
+        {sosBadge > 0 && (
+          <span style={{
+            position: 'absolute', top: 2, right: 2,
+            width: 14, height: 14, borderRadius: '50%',
+            background: 'var(--critical)', color: '#fff',
+            fontSize: '0.5rem', fontWeight: 900,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            animation: 'pulse 1s ease-in-out infinite alternate',
+            pointerEvents: 'none',
+          }}>
+            {sosBadge > 9 ? '9+' : sosBadge}
+          </span>
+        )}
+      </NavLink>
       <div style={{ width: 1, height: 24, background: 'var(--hud-border)', margin: '0 8px' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px 0 4px', fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
         {officer?.badge_no || 'OP-GUEST'}
@@ -338,8 +366,49 @@ function SocialScannerPage() {
 
 // ── MAIN LAYOUT ───────────────────────────────────────────────
 
+import { useContext } from 'react';
+
+// SOS Toast notification component
+function SosToast({ incident, onDismiss }) {
+  if (!incident) return null;
+  return (
+    <div
+      className="animate-in"
+      style={{
+        position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)',
+        zIndex: 9999, background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.6)',
+        borderRadius: 12, padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 12,
+        backdropFilter: 'blur(20px)', boxShadow: '0 8px 32px rgba(239,68,68,0.3)',
+        minWidth: 320, maxWidth: 500,
+      }}
+    >
+      <Zap size={20} color="var(--critical)" />
+      <div style={{ flex: 1 }}>
+        <div style={{ fontWeight: 900, fontSize: '0.85rem', color: 'var(--critical)', marginBottom: 2 }}>
+          🚨 NEW SOS ALERT FROM ANDROID APP
+        </div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+          {(incident.category || 'Emergency').replace(/_/g, ' ')} ·{' '}
+          {incident.lat && incident.lng && incident.lat !== 0
+            ? `${Number(incident.lat).toFixed(4)}, ${Number(incident.lng).toFixed(4)}`
+            : 'Location pending'
+          }
+        </div>
+      </div>
+      <button
+        className="hud-btn hud-btn-ghost"
+        style={{ padding: '4px 8px', fontSize: '0.65rem', borderColor: 'rgba(239,68,68,0.4)' }}
+        onClick={onDismiss}
+      >Dismiss</button>
+    </div>
+  );
+}
+
 function HUDLayout({ children }) {
   const [liveIncident, setLiveIncident] = useState(null);
+  const [sosBadge, setSosBadge]         = useState(0);
+  const [sosToast, setSosToast]         = useState(null);
+  const prevSosIds = useRef(new Set());
   const [stats, setStats] = useState({ 
     open: 10, high: 9, resolved: 4, escalated: 3, 
     reports: 245, evidence: 156, avg_resp_time: '4m 32s', convict_rate: '78%' 
@@ -360,31 +429,60 @@ function HUDLayout({ children }) {
     return () => clearInterval(iv);
   }, []);
 
-  return (
-    <LiveIncidentContext.Provider value={{ liveIncident, setLiveIncident }}>
-      {/* 1. Base Layer: Absolute Full-Screen Live Map */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 0 }}>
-        <LiveMap showHeatmap liveIncident={liveIncident} />
-      </div>
-      
-      {/* 2. HUD Container: Pointer-events none by default */}
-      <div className="hud-container">
-        
-        {/* Top-Left: Floating Metrics Panel */}
-        <HUDMetrics stats={stats} />
+  // Poll for open SOS triggers from Android and show badge + toast
+  useEffect(() => {
+    const fetchSos = async () => {
+      try {
+        const res = await api.police.listSosAlerts({ status: 'open,dispatched' });
+        const incidents = res?.incidents || [];
+        // Update badge count
+        setSosBadge(incidents.length);
+        // Detect NEW incidents not seen before
+        const currentIds = new Set(incidents.map(i => i.id));
+        const newOnes = incidents.filter(i => !prevSosIds.current.has(i.id));
+        if (newOnes.length > 0 && prevSosIds.current.size > 0) {
+          // Show toast for the most recent new SOS
+          setSosToast(newOnes[0]);
+          setTimeout(() => setSosToast(null), 8000);
+        }
+        prevSosIds.current = currentIds;
+      } catch {}
+    };
+    fetchSos();
+    const iv = setInterval(fetchSos, 15000); // 15-second SOS poll
+    return () => clearInterval(iv);
+  }, []);
 
-        {/* Left: Red Zone Panel — below metrics widget, persistent across all routes */}
-        <div style={{ position: 'absolute', top: 215, left: 24, zIndex: 50, pointerEvents: 'auto' }}>
-          <RedZonePanel />
+  return (
+    <SosBadgeContext.Provider value={{ sosBadge, setSosBadge }}>
+      <LiveIncidentContext.Provider value={{ liveIncident, setLiveIncident }}>
+        {/* SOS Toast notification */}
+        {sosToast && <SosToast incident={sosToast} onDismiss={() => setSosToast(null)} />}
+
+        {/* 1. Base Layer: Absolute Full-Screen Live Map */}
+        <div style={{ position: 'fixed', inset: 0, zIndex: 0 }}>
+          <LiveMap showHeatmap liveIncident={liveIncident} />
         </div>
         
-        {/* Main Routed Area: Renders the active panel (Dashboard, Scanner, etc) */}
-        {children}
-        
-        {/* Bottom-Center: Floating Dock */}
-        <HUDNavigation />
-      </div>
-    </LiveIncidentContext.Provider>
+        {/* 2. HUD Container: Pointer-events none by default */}
+        <div className="hud-container">
+          
+          {/* Top-Left: Floating Metrics Panel */}
+          <HUDMetrics stats={stats} />
+
+          {/* Left: Red Zone Panel — below metrics widget, persistent across all routes */}
+          <div style={{ position: 'absolute', top: 215, left: 24, zIndex: 50, pointerEvents: 'auto' }}>
+            <RedZonePanel />
+          </div>
+          
+          {/* Main Routed Area: Renders the active panel (Dashboard, Scanner, etc) */}
+          {children}
+          
+          {/* Bottom-Center: Floating Dock */}
+          <HUDNavigation />
+        </div>
+      </LiveIncidentContext.Provider>
+    </SosBadgeContext.Provider>
   );
 }
 
@@ -399,22 +497,29 @@ export default function App() {
             <ProtectedRoute>
               <HUDLayout>
                 <Routes>
-                  <Route path="/dashboard"   element={<DashboardPage />} />
-                  <Route path="/incidents"   element={<DashboardPage activeTabOverride="incidents" />} />
-                  <Route path="/evidence"    element={<EvidenceVaultPage />} />
-                  <Route path="/patterns"    element={<CrimePatternPage />} />
-                  <Route path="/suspects"    element={<SuspectRegistryPage />} />
-                  <Route path="/fir"         element={<FIRManagementPage />} />
-                  <Route path="/dispatch"    element={<DispatchPage />} />
-                  <Route path="/investigate" element={<InvestigationPage />} />
-                  <Route path="/analytics"   element={<AnalyticsPage />} />
-                  <Route path="/alerts"      element={<AlertsPage />} />
-                  <Route path="/forensics"   element={<ForensicsPage />} />
-                  <Route path="/audit"       element={<AuditPage />} />
-                  <Route path="/phishing"    element={<PhishingScanner />} />
-                  <Route path="/social"      element={<SocialScannerPage />} />
-                  <Route path="/training"    element={<TrainingPage />} />
-                  <Route path="*"            element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/dashboard"      element={<DashboardPage />} />
+                  <Route path="/incidents"      element={<DashboardPage activeTabOverride="incidents" />} />
+                  <Route path="/evidence"       element={<EvidenceVaultPage />} />
+                  <Route path="/patterns"       element={<CrimePatternPage />} />
+                  <Route path="/suspects"       element={<SuspectRegistryPage />} />
+                  <Route path="/fir"            element={<FIRManagementPage />} />
+                  <Route path="/dispatch"       element={<DispatchPage />} />
+                  <Route path="/investigate"    element={<InvestigationPage />} />
+                  <Route path="/analytics"      element={<AnalyticsPage />} />
+                  <Route path="/alerts"         element={<AlertsPage />} />
+                  <Route path="/forensics"      element={<ForensicsPage />} />
+                  <Route path="/audit"          element={<AuditPage />} />
+                  <Route path="/phishing"       element={<PhishingScanner />} />
+                  <Route path="/social"         element={<SocialScannerPage />} />
+                  <Route path="/training"       element={<TrainingPage />} />
+                  {/* Android mobile alert feed */}
+                  <Route path="/mobile-alerts" element={
+                    <MobileAlertsPanel style={{
+                      position: 'absolute', top: 24, right: 24, bottom: 90, width: 460,
+                    }}
+                    />
+                  } />
+                  <Route path="*"               element={<Navigate to="/dashboard" replace />} />
                 </Routes>
               </HUDLayout>
             </ProtectedRoute>

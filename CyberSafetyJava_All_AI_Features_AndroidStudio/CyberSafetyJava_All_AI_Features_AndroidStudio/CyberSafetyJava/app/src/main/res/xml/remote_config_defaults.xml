@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>deepfake_api_base_url</key>
+        <value>https://abstract-excuse-retrain.ngrok-free.dev</value>
+    </entry>
+    <entry>
+        <key>deepfake_image_endpoint</key>
+        <value>/scan-image</value>
+    </entry>
+    <entry>
+        <key>deepfake_video_endpoint</key>
+        <value>/scan-video</value>
+    </entry>
+    <entry>
+        <key>deepfake_feature_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>safety_ai_link_endpoint</key>
+        <value>/scan-link</value>
+    </entry>
+    <entry>
+        <key>safety_ai_profile_endpoint</key>
+        <value>/analyze-profile</value>
+    </entry>
+    <entry>
+        <key>safety_ai_harassment_endpoint</key>
+        <value>/analyze-harassment</value>
+    </entry>
+    <entry>
+        <key>safety_ai_features_enabled</key>
+        <value>true</value>
+    </entry>
+</defaultsMap>
