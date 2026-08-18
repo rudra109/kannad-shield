@@ -449,8 +449,27 @@ function HUDLayout({ children }) {
       } catch {}
     };
     fetchSos();
-    const iv = setInterval(fetchSos, 15000); // 15-second SOS poll
-    return () => clearInterval(iv);
+    const iv = setInterval(fetchSos, 2000); // 2-second SOS poll as backup
+
+    // 🔥 TRUE INSTANT PUSH via WebSockets 🔥
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${wsProto}//${window.location.host}/ws/track?incidentId=GLOBAL_FEED`);
+    
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'sos_triggered' || msg.type === 'status_update') {
+          fetchSos(); // Instant refresh!
+          // Dispatch a global event so IncidentQueue also refreshes instantly
+          window.dispatchEvent(new CustomEvent('instant_refresh'));
+        }
+      } catch (e) {}
+    };
+
+    return () => {
+      clearInterval(iv);
+      ws.close();
+    };
   }, []);
 
   return (
@@ -467,12 +486,15 @@ function HUDLayout({ children }) {
         {/* 2. HUD Container: Pointer-events none by default */}
         <div className="hud-container">
           
-          {/* Top-Left: Floating Metrics Panel */}
-          <HUDMetrics stats={stats} />
+          {/* Left Side Panels */}
+          <div style={{ position: 'absolute', top: 24, left: 24, zIndex: 50, pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: 'calc(100vh - 120px)', overflowY: 'auto', paddingBottom: 20, width: 440 }}>
+            {/* Top-Left: Floating Metrics Panel */}
+            <HUDMetrics stats={stats} />
 
-          {/* Left: Red Zone Panel — below metrics widget, persistent across all routes */}
-          <div style={{ position: 'absolute', top: 215, left: 24, zIndex: 50, pointerEvents: 'auto' }}>
-            <RedZonePanel />
+            {/* Left: Red Zone Panel — below metrics widget, persistent across all routes */}
+            <div style={{ pointerEvents: 'auto' }}>
+              <RedZonePanel />
+            </div>
           </div>
           
           {/* Main Routed Area: Renders the active panel (Dashboard, Scanner, etc) */}

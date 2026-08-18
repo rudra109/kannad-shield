@@ -35,7 +35,7 @@ public class ShakeTriggerService extends Service implements SensorEventListener 
             if(hits>=3&&AppPrefs.shakeEnabled(this)){
                 hits=0;
                 // Module 5 Integration: Start IEECS collection instantly in the background
-                com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, "shake", "USER_PREF", "DEVICE_ID");
+                com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, "shake", "USER_PREF", "DEVICE_ID", null);
                 
                 Intent i=new Intent(this,SosActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

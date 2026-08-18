@@ -227,7 +227,7 @@ public class VoiceTriggerService extends Service {
         sendEmergencySMS();
 
         // 4. MODULE 5 IEECS INTEGRATION: Launch background evidence collection instantly
-        com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, "voice_keyword", "USER_PREF", "DEVICE_ID");
+        com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, "voice_keyword", "USER_PREF", "DEVICE_ID", null);
 
         // 5. Open SOS screen — only if user wants screen (not silent-trigger-only)
         if (!AppPrefs.voiceSmsOnly(this)) {

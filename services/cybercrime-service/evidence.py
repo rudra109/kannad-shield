@@ -17,6 +17,7 @@ import datetime
 import uuid
 import io
 import os
+import json
 
 import asyncpg
 import ntplib
@@ -130,7 +131,7 @@ async def upload_evidence(
         prev_hash,
         chain_hash,
         ts,
-        str(metadata).replace("'", '"'),  # crude JSON; use json.dumps in production
+        json.dumps(metadata),
     )
 
     return {

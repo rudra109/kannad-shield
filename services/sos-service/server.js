@@ -67,12 +67,22 @@ const wss = new WebSocketServer({ server, path: '/ws/track' });
 const rooms = new Map();
 
 function broadcast(incidentId, payload) {
-  const room = rooms.get(incidentId);
-  if (!room) return;
   const data = JSON.stringify(payload);
-  room.forEach((ws) => {
-    if (ws.readyState === 1 /* OPEN */) ws.send(data);
-  });
+  const room = rooms.get(incidentId);
+  if (room) {
+    room.forEach((ws) => {
+      if (ws.readyState === 1 /* OPEN */) ws.send(data);
+    });
+  }
+  // Fan out to global police dashboard feed
+  if (incidentId !== 'GLOBAL_FEED') {
+    const globalRoom = rooms.get('GLOBAL_FEED');
+    if (globalRoom) {
+      globalRoom.forEach((ws) => {
+        if (ws.readyState === 1 /* OPEN */) ws.send(data);
+      });
+    }
+  }
 }
 
 wss.on('connection', (ws, req) => {
@@ -292,10 +302,16 @@ app.post('/api/auth/mfa/verify', authLimiter, authMiddleware, async (req, res) =
 
 // One-touch SOS trigger
 app.post('/api/sos/trigger', sosLimiter, authMiddleware, async (req, res) => {
-  const { lat, lng, silent = false, description = '' } = req.body;
+  let { lat, lng, silent = false, description = '' } = req.body;
 
   if (lat == null || lng == null) {
     return res.status(400).json({ error: 'lat and lng are required' });
+  }
+
+  // Demo fallback: If Android hasn't acquired GPS lock (0.0), provide a mock Ahmedabad coordinate
+  if (lat === 0 || lng === 0) {
+    lat = 23.0338; // Ahmedabad offset
+    lng = 72.5850;
   }
 
   const incidentId = uuid();

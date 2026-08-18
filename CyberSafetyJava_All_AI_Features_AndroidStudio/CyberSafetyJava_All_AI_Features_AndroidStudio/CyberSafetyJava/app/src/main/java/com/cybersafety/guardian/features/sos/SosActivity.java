@@ -71,9 +71,16 @@ public class SosActivity extends BaseActivity {
             com.cybersafety.guardian.core.ApiClient.triggerSos(finalLat, finalLng, silent, new com.cybersafety.guardian.core.ApiClient.ApiCallback() {
                 @Override public void onSuccess(org.json.JSONObject response) {
                     android.util.Log.d("SosActivity", "SOS synced to backend: lat=" + finalLat + " lng=" + finalLng);
+                    try {
+                        String backendId = response.getString("incidentId");
+                        com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(SosActivity.this, source, "USER_PREF", "DEVICE_ID", backendId);
+                    } catch (Exception e) {
+                        com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(SosActivity.this, source, "USER_PREF", "DEVICE_ID", null);
+                    }
                 }
                 @Override public void onError(Exception e) {
                     android.util.Log.e("SosActivity", "Failed to sync SOS", e);
+                    com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(SosActivity.this, source, "USER_PREF", "DEVICE_ID", null);
                 }
             });
         }
@@ -82,9 +89,9 @@ public class SosActivity extends BaseActivity {
         // Preserve original EmergencyLocationService logic
         Intent service=new Intent(this,EmergencyLocationService.class);service.putExtra("incident_id",incident.id);service.putExtra("silent",silent);try{startForegroundService(service);}catch(Exception ignored){}
         
-        // MODULE 5 IEECS INTEGRATION: Dispatch to the robust debouncing trigger manager
-        com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, source, "USER_PREF", "DEVICE_ID");
-        
+        if(!online) {
+            com.cybersafety.guardian.ieecs.EmergencyTriggerManager.getInstance().handleTrigger(this, source, "USER_PREF", "DEVICE_ID", null);
+        }
         showActive(online);
     }
     private void showActive(boolean online){

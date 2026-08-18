@@ -70,14 +70,25 @@ public class EmergencySessionManager {
     /**
      * Starts the emergency session, triggering all registered collectors simultaneously.
      */
-    public void startSession(String userId, String deviceId) {
+    public void startSession(String userId, String deviceId, String incidentId) {
         if (!isSessionActive.compareAndSet(false, true)) return;
 
-        Incident incident = lifecycleManager.createIncident(userId, deviceId);
+        Incident incident = lifecycleManager.createIncident(userId, deviceId, incidentId);
         lifecycleManager.transitionState(IncidentState.COLLECTING_EVIDENCE);
         
         for (IEvidenceCollector collector : collectors) {
             try {
+                collector.setLiveCallback(new IEvidenceCollector.EvidenceCallback() {
+                    @Override
+                    public void onEvidenceReady(File file, EvidenceType type) {
+                        new Thread(() -> processEvidence(file, type, incident.getIncidentId())).start();
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        e.printStackTrace();
+                    }
+                });
                 collector.startCollecting(incident.getIncidentId());
             } catch (Exception e) {
                 // Failure Tolerance: A failure in one collector does not crash the session.
@@ -101,7 +112,7 @@ public class EmergencySessionManager {
                     collector.stopCollecting(new IEvidenceCollector.EvidenceCallback() {
                         @Override
                         public void onEvidenceReady(File file, EvidenceType type) {
-                            cryptoExecutor.submit(() -> processEvidence(file, type, currentIncident.getIncidentId()));
+                            new Thread(() -> processEvidence(file, type, currentIncident.getIncidentId())).start();
                         }
 
                         @Override
@@ -146,11 +157,9 @@ public class EmergencySessionManager {
     }
 
     /**
-     * Cleans up resources and shuts down the background executor to prevent memory leaks.
+     * Cleans up resources.
      */
     public void destroy() {
-        if (!cryptoExecutor.isShutdown()) {
-            cryptoExecutor.shutdownNow();
-        }
+        // No longer needed as we use transient threads for processing.
     }
 }

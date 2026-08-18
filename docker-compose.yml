@@ -138,6 +138,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-evidence}
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
       AI_ENGINE_URL: ${AI_ENGINE_URL:-http://ai-engine:4002}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       NTP_SERVER: ${NTP_SERVER:-pool.ntp.org}
       # Allow both local dev (3000) and Docker web-console (8080)
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:8080,http://localhost:4200,http://localhost:5173}

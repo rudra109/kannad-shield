@@ -77,6 +77,13 @@ public class DeviceMetadataCollector implements IEvidenceCollector {
         data.put("androidVersion", Build.VERSION.RELEASE);
         data.put("sdkInt", Build.VERSION.SDK_INT);
 
+        // Victim Profile Information
+        android.content.SharedPreferences prefs = context.getSharedPreferences("profile", Context.MODE_PRIVATE);
+        data.put("victimName", prefs.getString("name", "Unknown"));
+        data.put("victimPhone", prefs.getString("phone", "Unknown"));
+        data.put("victimEmail", prefs.getString("email", "Unknown"));
+        data.put("victimCity", prefs.getString("city", "Unknown"));
+
         // Battery
         IntentFilter ifilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         Intent batteryStatus = context.registerReceiver(null, ifilter);

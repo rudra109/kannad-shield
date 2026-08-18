@@ -41,6 +41,7 @@ from pydantic import BaseModel, Field
 from auth import verify_token, require_officer
 from evidence import router as evidence_router, set_pool
 from analytics import router as analytics_router
+from ai_analysis import router as ai_router
 # ── Config ────────────────────────────────────────────────────
 DATABASE_URL  = os.getenv("DATABASE_URL", "postgresql://user:pass@localhost:5432/safetydb")
 REDIS_URL     = os.getenv("REDIS_URL", "redis://localhost:6379")
@@ -88,6 +89,7 @@ app.add_middleware(
 
 app.include_router(evidence_router)
 app.include_router(analytics_router)
+app.include_router(ai_router)
 # ── DB dependency ─────────────────────────────────────────────
 async def get_db() -> asyncpg.Pool:
     return _db_pool
@@ -165,7 +167,7 @@ async def create_report(
         """INSERT INTO incidents
              (id, user_id, incident_type, category, status, severity, description,
               perpetrator_phone, perpetrator_upi, perpetrator_device)
-           VALUES ($1,$2,'cyber',$3,'open',0,$4,$5,$6,$7)""",
+           VALUES ($1,$2,'cyber',$3,'open',90,$4,$5,$6,$7)""",
         uuid.UUID(incident_id),
         uuid.UUID(token["sub"]),
         body.category,
@@ -306,7 +308,7 @@ async def list_incidents(
         f"""SELECT i.*, u.full_name as reporter_name, u.phone as reporter_phone
             FROM incidents i LEFT JOIN users u ON u.id = i.user_id
             WHERE {where}
-            ORDER BY severity DESC, created_at DESC
+            ORDER BY created_at DESC
             LIMIT {page_size} OFFSET {offset}""",
         *params,
     )

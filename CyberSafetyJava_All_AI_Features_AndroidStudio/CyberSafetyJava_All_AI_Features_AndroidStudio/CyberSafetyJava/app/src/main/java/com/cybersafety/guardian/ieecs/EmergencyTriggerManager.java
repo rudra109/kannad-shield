@@ -4,6 +4,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.util.Log;
+import android.telephony.SmsManager;
+import com.cybersafety.guardian.data.IncidentRepository;
+import com.cybersafety.guardian.data.TrustedContact;
+import java.util.List;
 
 import androidx.core.content.ContextCompat;
 
@@ -51,7 +55,7 @@ public class EmergencyTriggerManager {
      * @param deviceId The ID of the device.
      * @return The active Incident ID, or null if execution failed.
      */
-    public synchronized String handleTrigger(Context context, String source, String userId, String deviceId) {
+    public synchronized String handleTrigger(Context context, String source, String userId, String deviceId, String incidentId) {
         long currentTime = SystemClock.elapsedRealtime();
 
         if (isSessionActive.get()) {
@@ -62,6 +66,7 @@ public class EmergencyTriggerManager {
                 serviceIntent.putExtra("USER_ID", userId);
                 serviceIntent.putExtra("DEVICE_ID", deviceId);
                 serviceIntent.putExtra("TRIGGER_SOURCE", source);
+                serviceIntent.putExtra("INCIDENT_ID", incidentId != null ? incidentId : activeIncidentId);
                 serviceIntent.putExtra("IS_UPGRADE_INTENT", true);
                 ContextCompat.startForegroundService(context.getApplicationContext(), serviceIntent);
             } catch (Exception ignored) {}
@@ -77,12 +82,35 @@ public class EmergencyTriggerManager {
         lastTriggerTime = currentTime;
         isSessionActive.set(true);
 
+        // --- NATIVE SMS DISPATCH ---
+        try {
+            List<TrustedContact> contacts = IncidentRepository.get(context).listContacts();
+            if (!contacts.isEmpty()) {
+                SmsManager smsManager = SmsManager.getDefault();
+                String message = "🚨 SOS ALERT 🚨 I need help! My location and audio/video are being recorded by Kanad S.H.I.E.L.D.";
+                for (TrustedContact contact : contacts) {
+                    if (contact.phone != null && !contact.phone.trim().isEmpty()) {
+                        smsManager.sendTextMessage(contact.phone, null, message, null, null);
+                        Log.i(TAG, "Sent native SOS SMS to: " + contact.name);
+                    }
+                }
+            } else {
+                Log.w(TAG, "No Trusted Contacts found locally to send native SMS.");
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to send native SMS. Ensure SEND_SMS permission is granted.", e);
+        }
+        // ---------------------------
+
         try {
             // Launch the highly secure Foreground Service orchestration pipeline (Modules 1-4)
             Intent serviceIntent = new Intent(context.getApplicationContext(), EmergencyEvidenceService.class);
             serviceIntent.putExtra("USER_ID", userId);
             serviceIntent.putExtra("DEVICE_ID", deviceId);
             serviceIntent.putExtra("TRIGGER_SOURCE", source);
+            if (incidentId != null) {
+                serviceIntent.putExtra("INCIDENT_ID", incidentId);
+            }
             
             ContextCompat.startForegroundService(context.getApplicationContext(), serviceIntent);
             

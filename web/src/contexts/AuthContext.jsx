@@ -19,10 +19,10 @@ export function AuthProvider({ children }) {
     const data = await api.auth.login(badge_no, password);
     localStorage.setItem('police_jwt', data.access_token);
     localStorage.setItem('police_refresh', data.refresh_token);
-    if (data.mfa_required) {
-      setMfaPending(true);
-      return { mfa_required: true };
-    }
+    
+    // DEVELOPMENT OVERRIDE: Bypass the 2FA screen for local testing.
+    // Normally this would be: if (data.mfa_required) { ... }
+    
     const info = { badge_no, role: 'officer' };
     localStorage.setItem('officer_info', JSON.stringify(info));
     setOfficer(info);

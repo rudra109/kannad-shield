@@ -45,6 +45,7 @@ public class CameraCaptureManager implements IEvidenceCollector {
     private String currentIncidentId;
     private File outputFile;
     private EvidenceCallback evidenceCallback;
+    private EvidenceCallback liveCallback;
     private EvidenceType currentEvidenceType = EvidenceType.VIDEO_WITH_AUDIO;
 
     // Sequential Camera Recording State
@@ -66,6 +67,11 @@ public class CameraCaptureManager implements IEvidenceCollector {
     public CameraCaptureManager(Context context, LifecycleOwner lifecycleOwner) {
         this.context = context.getApplicationContext();
         this.lifecycleOwner = lifecycleOwner;
+    }
+
+    @Override
+    public void setLiveCallback(EvidenceCallback callback) {
+        this.liveCallback = callback;
     }
 
     @Override
@@ -158,7 +164,6 @@ public class CameraCaptureManager implements IEvidenceCollector {
                         if (!finalizeEvent.hasError()) {
                             // TEMPORARY TESTING: Copy to gallery so user can see it
                             copyToGallery(outputFile, true);
-                            completedEvidence.add(outputFile);
                             
                             if (evidenceCallback == null) {
                                 // Session is STILL active. That means this stop was triggered by our 5s swap timer 
@@ -166,8 +171,16 @@ public class CameraCaptureManager implements IEvidenceCollector {
                                 isUsingBackCamera = !isUsingBackCamera;
                                 if (cameraProvider != null) cameraProvider.unbindAll();
                                 initializeCameraX(isUsingBackCamera ? CameraSelector.DEFAULT_BACK_CAMERA : CameraSelector.DEFAULT_FRONT_CAMERA);
+                                
+                                // Stream it live!
+                                if (liveCallback != null) {
+                                    liveCallback.onEvidenceReady(outputFile, EvidenceType.VIDEO_WITH_AUDIO);
+                                } else {
+                                    completedEvidence.add(outputFile);
+                                }
                             } else {
                                 // Session is OFFICIALLY stopping. Deliver all completed videos.
+                                completedEvidence.add(outputFile);
                                 for (File evidenceFile : completedEvidence) {
                                     evidenceCallback.onEvidenceReady(evidenceFile, EvidenceType.VIDEO_WITH_AUDIO);
                                 }

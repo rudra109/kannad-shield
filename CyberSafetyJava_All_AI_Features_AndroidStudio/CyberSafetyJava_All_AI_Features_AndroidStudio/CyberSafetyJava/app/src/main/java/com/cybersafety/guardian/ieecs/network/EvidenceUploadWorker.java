@@ -96,11 +96,11 @@ public class EvidenceUploadWorker extends Worker {
                     .addFormDataPart("incidentId", incidentId)
                     .addFormDataPart("evidenceType", evidenceType != null ? evidenceType : "UNKNOWN")
                     .addFormDataPart("sha256Hash", expectedHash != null ? expectedHash : "")
-                    .addFormDataPart("evidenceFile", encryptedFile.getName(), streamingBody)
+                    .addFormDataPart("file", encryptedFile.getName(), streamingBody)
                     .build();
 
             Request request = new Request.Builder()
-                    .url(NetworkClient.API_BASE_URL + "/api/v1/evidence/upload")
+                    .url(NetworkClient.API_BASE_URL + "/api/evidence/" + incidentId)
                     .post(requestBody)
                     .build();
 

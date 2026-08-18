@@ -21,6 +21,7 @@ export default function IncidentQueue({ onSelectIncident }) {
   const [detailData, setDetailData]   = useState(null);
   const [detailTab, setDetailTab]     = useState('ai');
   const [draftingFir, setDraftingFir] = useState(false);
+  const [analyzingAI, setAnalyzingAI] = useState(false);
 
   const fetchIncidents = async (p = page) => {
     setLoading(true);
@@ -44,8 +45,16 @@ export default function IncidentQueue({ onSelectIncident }) {
     setPage(1);
     setSelected(null);
     setDetailData(null);
-    const interval = setInterval(() => fetchIncidents(page), 10000); // 10s poll
-    return () => clearInterval(interval);
+    const interval = setInterval(() => fetchIncidents(page), 2000); // 2s poll for instant testing
+    
+    // Listen for WebSocket global push events
+    const onInstantRefresh = () => fetchIncidents(page);
+    window.addEventListener('instant_refresh', onInstantRefresh);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('instant_refresh', onInstantRefresh);
+    };
   }, [activeTab]);
 
   const handleSelect = async (inc) => {
@@ -69,6 +78,21 @@ export default function IncidentQueue({ onSelectIncident }) {
       setDetailData(null);
     } catch (e) {
       alert('Update failed: ' + e.message);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!selected) return;
+    setAnalyzingAI(true);
+    try {
+      await api.ai.analyze(selected.id);
+      // Refresh the detail data to show the new analysis
+      const res = await api.police.getIncident(selected.id);
+      setDetailData(res);
+    } catch (e) {
+      alert('AI Analysis failed: ' + e.message);
+    } finally {
+      setAnalyzingAI(false);
     }
   };
 
@@ -120,96 +144,81 @@ export default function IncidentQueue({ onSelectIncident }) {
             </div>
           ) : (
             <>
-              {/* Group incidents by priority */}
-              {['critical', 'warn', 'safe'].map(priorityLevel => {
-                const grouped = incidents.filter(inc => getSevClass(inc.severity) === priorityLevel);
-                if (grouped.length === 0) return null;
-                
-                const groupTitle = priorityLevel === 'critical' ? '🔴 CRITICAL INCIDENTS (Respond Immediately)' : 
-                                   priorityLevel === 'warn' ? '🟠 HIGH PRIORITY INCIDENTS (Within 15 min)' : 
-                                   '🟢 STANDARD PRIORITY';
-                                   
-                return (
-                  <div key={priorityLevel} style={{ marginBottom: 16 }}>
-                    <div style={{ padding: '8px 20px', background: 'rgba(0,0,0,0.02)', borderBottom: '1px solid var(--hud-border)', borderTop: '1px solid var(--hud-border)', fontSize: '0.7rem', fontWeight: 800, color: 'var(--text-secondary)' }}>
-                      {groupTitle}
-                    </div>
-                    {grouped.map(inc => {
-                      const sc = getSevClass(inc.severity);
-                      
-                      // Use actual data or neutral fallbacks, don't fake random locations
-                      const location = inc.location || (inc.lat && inc.lng ? `Lat: ${inc.lat.toFixed(5)}, Lng: ${inc.lng.toFixed(5)}` : 'Unknown Location');
-                      const caller = inc.caller_name || 'Unknown Caller';
-                      const signal = inc.signal || 'N/A';
-                      const battery = inc.battery || 'N/A';
-                      const heartRate = inc.heart_rate || 'N/A';
-                      const assigned = inc.assigned_officer || null;
-                      const eta = inc.eta || 'Calculating...';
+              <div style={{ marginBottom: 16 }}>
+                {incidents.map(inc => {
+                  const sc = getSevClass(inc.severity);
+                  
+                  // Use actual data or neutral fallbacks, don't fake random locations
+                  const location = inc.location || (inc.lat && inc.lng ? `Lat: ${inc.lat.toFixed(5)}, Lng: ${inc.lng.toFixed(5)}` : 'Unknown Location');
+                  const caller = inc.caller_name || 'Unknown Caller';
+                  const signal = inc.signal || 'N/A';
+                  const battery = inc.battery || 'N/A';
+                  const heartRate = inc.heart_rate || 'N/A';
+                  const assigned = inc.assigned_officer || null;
+                  const eta = inc.eta || 'Calculating...';
 
-                      return (
-                        <div
-                          key={inc.id}
-                          className={`case-file ${selected?.id === inc.id ? 'selected' : ''}`}
-                          style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 20px', borderBottom: '1px solid var(--hud-border)',
-                            borderLeft: inc.incident_type === 'physical' ? '3px solid var(--critical)' :
-                                        inc.incident_type === 'cyber' && inc.reporter_phone === '9999999999' ? '3px solid var(--accent)' : 'none',
-                          }}
-                          onClick={() => handleSelect(inc)}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                            <div className="case-num">
-                              <div className="case-num-id">🆔 #{inc.id || 'SOS-004521'}</div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              {/* Android origin badges */}
-                              {inc.incident_type === 'physical' && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(239,68,68,0.15)', color: 'var(--critical)', border: '1px solid rgba(239,68,68,0.4)', textTransform: 'uppercase' }}>
-                                  <Zap size={8} /> SOS
-                                </span>
-                              )}
-                              {inc.incident_type === 'cyber' && inc.reporter_phone && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', textTransform: 'uppercase' }}>
-                                  <Smartphone size={8} /> FIR
-                                </span>
-                              )}
-                              <div className="case-num-time">[{timeSince(inc.created_at)}]</div>
-                            </div>
-                          </div>
-                          
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
-                            <div style={{ marginBottom: 4 }}>📍 <b>Location:</b>{' '}
-                              {inc.lat && inc.lng && inc.lat !== 0
-                                ? <a href={`https://www.google.com/maps?q=${inc.lat},${inc.lng}`} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                                    {Number(inc.lat).toFixed(4)}, {Number(inc.lng).toFixed(4)} <ExternalLink size={9} />
-                                  </a>
-                                : location
-                              }
-                            </div>
-                            <div style={{ marginBottom: 4 }}>👤 <b>Caller:</b> {inc.reporter_name || caller}</div>
-                            <div style={{ marginBottom: 4 }}>🚨 <b>Threat:</b> {(inc.category || '').replace(/_/g, ' ')} {inc.description ? `- ${inc.description}` : ''}</div>
-                            <div style={{ marginBottom: 4 }}>📱 <b>Signal:</b> {signal} | <b>Battery:</b> {battery} | ❤️ <b>HR:</b> {heartRate}</div>
-                            {assigned ? (
-                              <div style={{ marginBottom: 4 }}>👮 <b>Assigned:</b> {assigned}</div>
-                            ) : (
-                              <div style={{ marginBottom: 4, color: 'var(--warn)' }}>👮 <b>Assigned:</b> Unassigned</div>
-                            )}
-                            {assigned && <div style={{ marginBottom: 4 }}>✔️ <b>Status:</b> En-route (ETA: {eta})</div>}
-                          </div>
-
-                          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                            {assigned ? (
-                              <button className="hud-btn hud-btn-ghost" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>Track Officer</button>
-                            ) : (
-                              <button className="hud-btn hud-btn-primary" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>Assign Now</button>
-                            )}
-                            <button className="hud-btn hud-btn-ghost" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>View Full Report</button>
-                          </div>
+                  return (
+                    <div
+                      key={inc.id}
+                      className={`case-file ${selected?.id === inc.id ? 'selected' : ''}`}
+                      style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 20px', borderBottom: '1px solid var(--hud-border)',
+                        borderLeft: inc.incident_type === 'physical' ? '3px solid var(--critical)' :
+                                    inc.incident_type === 'cyber' && inc.reporter_phone === '9999999999' ? '3px solid var(--accent)' : 'none',
+                      }}
+                      onClick={() => handleSelect(inc)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                        <div className="case-num">
+                          <div className="case-num-id">🆔 #{inc.id || 'SOS-004521'}</div>
                         </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          {/* Android origin badges */}
+                          {inc.incident_type === 'physical' && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(239,68,68,0.15)', color: 'var(--critical)', border: '1px solid rgba(239,68,68,0.4)', textTransform: 'uppercase' }}>
+                              <Zap size={8} /> SOS
+                            </span>
+                          )}
+                          {inc.incident_type === 'cyber' && inc.reporter_phone && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 7px', borderRadius: 20, fontSize: '0.55rem', fontWeight: 900, background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', textTransform: 'uppercase' }}>
+                              <Smartphone size={8} /> FIR
+                            </span>
+                          )}
+                          <div className="case-num-time">[{timeSince(inc.created_at)}]</div>
+                        </div>
+                      </div>
+                      
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
+                        <div style={{ marginBottom: 4 }}>📍 <b>Location:</b>{' '}
+                          {inc.lat && inc.lng && inc.lat !== 0
+                            ? <a href={`https://www.google.com/maps?q=${inc.lat},${inc.lng}`} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
+                                {Number(inc.lat).toFixed(4)}, {Number(inc.lng).toFixed(4)} <ExternalLink size={9} />
+                              </a>
+                            : location
+                          }
+                        </div>
+                        <div style={{ marginBottom: 4 }}>👤 <b>Caller:</b> {inc.reporter_name || caller}</div>
+                        <div style={{ marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>🚨 <b>Threat:</b> {(inc.category || '').replace(/_/g, ' ')} {inc.description ? `- ${inc.description}` : ''}</div>
+                        <div style={{ marginBottom: 4 }}>📱 <b>Signal:</b> {signal} | <b>Battery:</b> {battery} | ❤️ <b>HR:</b> {heartRate}</div>
+                        {assigned ? (
+                          <div style={{ marginBottom: 4 }}>👮 <b>Assigned:</b> {assigned}</div>
+                        ) : (
+                          <div style={{ marginBottom: 4, color: 'var(--warn)' }}>👮 <b>Assigned:</b> Unassigned</div>
+                        )}
+                        {assigned && <div style={{ marginBottom: 4 }}>✔️ <b>Status:</b> En-route (ETA: {eta})</div>}
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        {assigned ? (
+                          <button className="hud-btn hud-btn-ghost" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>Track Officer</button>
+                        ) : (
+                          <button className="hud-btn hud-btn-primary" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>Assign Now</button>
+                        )}
+                        <button className="hud-btn hud-btn-ghost" style={{ padding: '4px 8px', fontSize: '0.65rem' }}>View Full Report</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </>
           )}
         </div>
@@ -295,7 +304,18 @@ export default function IncidentQueue({ onSelectIncident }) {
                     </div>
                   ))
                 ) : (
-                  <div className="empty-state-sub">No AI analysis available for this incident.</div>
+                  <div className="empty-state">
+                    <Cpu size={32} />
+                    <div className="empty-state-title">No Analysis</div>
+                    <div className="empty-state-sub" style={{ marginBottom: 16 }}>No AI analysis available for this incident yet.</div>
+                    <button 
+                      className="hud-btn hud-btn-primary" 
+                      onClick={handleAnalyze}
+                      disabled={analyzingAI}
+                    >
+                      {analyzingAI ? 'Analyzing Evidence...' : 'Run AI Analysis'}
+                    </button>
+                  </div>
                 )}
               </div>
             ) : detailTab === 'evidence' ? (

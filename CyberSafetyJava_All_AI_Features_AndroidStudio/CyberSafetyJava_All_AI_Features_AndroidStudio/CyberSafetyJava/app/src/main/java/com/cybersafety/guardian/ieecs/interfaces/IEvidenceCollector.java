@@ -18,6 +18,12 @@ public interface IEvidenceCollector {
     }
 
     /**
+     * Sets a callback for continuous live streaming of evidence chunks.
+     * Default implementation does nothing to maintain backward compatibility.
+     */
+    default void setLiveCallback(EvidenceCallback callback) {}
+
+    /**
      * Initializes the collector and begins collecting evidence.
      * @param incidentId The ID of the current incident.
      */

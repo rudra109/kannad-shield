@@ -143,19 +143,15 @@ body {
 /* ── METRICS WIDGET (Top Left) ──────────────────────────────── */
 
 .hud-metrics-widget {
-  position: fixed;
-  top: 24px;
-  left: 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  z-index: 50;
-  max-width: 600px;
+  width: 100%;
 }
 
 .hud-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -275,7 +271,7 @@ body {
 .case-file-bar.warn     { background: var(--warn); }
 .case-file-bar.safe     { background: var(--safe); }
 
-.case-num-id { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 800; color: var(--text-primary); }
+.case-num-id { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; display: inline-block; }
 .case-num-time { font-size: 0.65rem; color: var(--text-secondary); margin-top: 2px; }
 
 .case-body-category { font-size: 0.7rem; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }

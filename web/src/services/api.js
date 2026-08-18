@@ -21,6 +21,7 @@ async function request(url, options = {}) {
   try {
     const res = await fetch(url, {
       ...options,
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         ...authHeader(),
@@ -35,45 +36,8 @@ async function request(url, options = {}) {
   } catch (err) {
     if (isAuthRequest) throw err; // propagate to login form
 
-    console.warn(`[API Fallback] ${url} → ${err.message}`);
-
-    // ── Mock Data Fallbacks ───────────────────────────────────────
-    if (url.includes('/police/incidents') && !url.includes('/status') && !url.includes('case-links')) {
-      const isList = url.endsWith('/police/incidents') || url.includes('/police/incidents?');
-      if (isList) {
-        return {
-          total: 12,
-          incidents: [
-            { id: 'inc-1234', category: 'phishing', incident_type: 'cyber', severity: 85, status: 'open', description: 'User received a fake bank SMS with a malicious link.', created_at: new Date().toISOString(), reporter_name: 'Demo User', reporter_phone: '9999999999', lat: null, lng: null, ai_flags: [{ module: 'phishing', score: 92, flag_for_review: true }] },
-            { id: 'inc-5678', category: 'sos', incident_type: 'physical', severity: 80, status: 'dispatched', description: 'SOS triggered from Android app.', created_at: new Date(Date.now() - 3600000).toISOString(), reporter_name: 'Android Demo User', reporter_phone: '9999999999', lat: 23.0225, lng: 72.5714, ai_flags: [] },
-            { id: 'inc-9012', category: 'fake_profile', incident_type: 'cyber', severity: 45, status: 'resolved', description: 'Fake instagram profile reported via FIR.', created_at: new Date(Date.now() - 86400000).toISOString(), reporter_name: 'Demo User', lat: null, lng: null, ai_flags: [{ module: 'social', score: 60, flag_for_review: false }] },
-          ],
-        };
-      } else {
-        return {
-          incident: { id: 'inc-1234', category: 'phishing', incident_type: 'financial_fraud', severity: 85, status: 'open', description: 'User received a fake bank SMS with a malicious link.', created_at: new Date().toISOString(), lat: 23.0225, lng: 72.5714 },
-          ai_scores: [{ module: 'phishing', risk_score: 92, confidence: 0.95, flag_for_review: true, details: { top_signals: ['suspicious_tld', 'redirect_chain'] } }],
-          evidence: [],
-        };
-      }
-    }
-    if (url.includes('/police/heatmap')) {
-      return { buckets: [{ lat_bucket: '23.02', lng_bucket: '72.57', count: 5, severity_avg: 80, dominant_category: 'phishing' }] };
-    }
-    if (url.includes('case-links')) {
-      return { linked_cases: [{ link_type: 'same_phone', confidence: 0.85, linked_incident_id: 'inc-9999', category: 'fraud', status: 'closed', linked_at: new Date().toISOString() }] };
-    }
-    if (url.includes('/fir/') && url.includes('/draft')) {
-      return { suggested_sections: ['BNS Section 318(4)', 'IT Act Section 66D'], draft_text: 'FIR DRAFT:\n\nComplainant reports receiving a fraudulent SMS containing a malicious link intending to steal banking credentials. This constitutes cheating by personation and cyber fraud...', source: 'local_fallback' };
-    }
-    if (url.includes('/evidence/') && url.includes('/verify')) {
-      return { valid: true, records_checked: 2 };
-    }
-    if (url.includes('/evidence/')) {
-      return [{ file_ref: 'screenshot.png', file_hash: 'a1b2c3d4e5f6', prev_hash: '000000000000', chain_hash: 'f6e5d4c3b2a1', timestamp: new Date().toISOString() }];
-    }
-
-    return {};
+    console.warn(`[API Error] ${url} → ${err.message}`);
+    throw err;
   }
 }
 
@@ -163,6 +127,10 @@ export const api = {
       request(`${AI_BASE}/social/scan`, {
         method: 'POST',
         body: JSON.stringify(profile_data),
+      }),
+    analyze: (incident_id) =>
+      request(`${CYBER_BASE}/police/analyze/${incident_id}`, {
+        method: 'POST',
       }),
   },
 };

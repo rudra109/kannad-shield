@@ -112,13 +112,39 @@ export default function EvidenceViewer({ incidentId }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--stream-text)' }}>
                     <FileDigit size={14} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />
-                    {ev.file_ref || 'Uploaded File'}
+                    <a 
+                      href={`http://localhost:9000/evidence/${ev.file_ref}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--accent)', textDecoration: 'underline' }}
+                    >
+                      {ev.file_ref || 'Uploaded File'}
+                    </a>
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--stream-muted)', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
                     <Clock size={12} />
                     {ev.ntp_timestamp ? new Date(ev.ntp_timestamp).toLocaleString() : 'NTP Pending'}
                   </div>
                 </div>
+
+                {ev.file_ref && ev.file_ref.endsWith('.mp4') && (
+                  <div style={{ marginTop: 4, marginBottom: 16 }}>
+                    <video 
+                      src={`http://localhost:9000/evidence/${ev.file_ref}`} 
+                      controls 
+                      style={{ width: '100%', maxHeight: '300px', borderRadius: 8, border: '1px solid var(--stream-border)', backgroundColor: 'black' }} 
+                    />
+                  </div>
+                )}
+                {ev.file_ref && (ev.file_ref.endsWith('.jpg') || ev.file_ref.endsWith('.jpeg') || ev.file_ref.endsWith('.png')) && (
+                  <div style={{ marginTop: 4, marginBottom: 16 }}>
+                    <img 
+                      src={`http://localhost:9000/evidence/${ev.file_ref}`} 
+                      alt="Evidence" 
+                      style={{ width: '100%', borderRadius: 8, border: '1px solid var(--stream-border)' }} 
+                    />
+                  </div>
+                )}
 
                 <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '8px 16px', fontSize: '0.68rem', fontFamily: 'var(--font-mono)' }}>
                   <div style={{ color: 'var(--stream-muted)', fontWeight: 600 }}>FILE HASH</div>

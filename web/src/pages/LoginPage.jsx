@@ -45,7 +45,7 @@ export default function LoginPage() {
     <>
       <div style={{ position: 'fixed', inset: 0, zIndex: 0 }}>
         {/* We use a static heatmap or just the dark map */}
-        <LiveMap showHeatmap={false} />
+        <LiveMap showHeatmap={false} hideControls={true} />
         {/* Light overlay to make map subtle */}
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(255, 255, 255, 0.65)' }} />
       </div>

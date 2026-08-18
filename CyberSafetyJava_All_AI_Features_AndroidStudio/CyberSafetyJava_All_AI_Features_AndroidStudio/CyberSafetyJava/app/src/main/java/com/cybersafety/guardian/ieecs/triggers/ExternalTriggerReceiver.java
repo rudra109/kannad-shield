@@ -37,10 +37,11 @@ public class ExternalTriggerReceiver extends BroadcastReceiver {
         // If the user hit the SOS button on their phone and on their watch simultaneously,
         // the TriggerManager guarantees only a single Emergency Session is orchestrated.
         EmergencyTriggerManager.getInstance().handleTrigger(
-                context.getApplicationContext(),
+                context,
                 source,
-                "USER_PREF", // In production, retrieve from SharedPreferences
-                "DEVICE_ID"
+                "USER_PREF", // Will be fetched from secure vault in production
+                "DEVICE_ID",
+                null
         );
     }
 }

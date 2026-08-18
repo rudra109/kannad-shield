@@ -18,10 +18,11 @@ public class IncidentLifecycleManager {
      * Initializes a new emergency incident.
      * @param userId The current user's ID.
      * @param deviceId The unique hardware identifier.
+     * @param explicitIncidentId An explicit incident ID provided by the backend (optional).
      * @return The newly created Incident object.
      */
-    public Incident createIncident(String userId, String deviceId) {
-        String incidentId = "INC-" + UUID.randomUUID().toString();
+    public Incident createIncident(String userId, String deviceId, String explicitIncidentId) {
+        String incidentId = explicitIncidentId != null ? explicitIncidentId : "INC-" + UUID.randomUUID().toString();
         Incident incident = new Incident(incidentId, userId, deviceId, System.currentTimeMillis());
         currentIncident.set(incident);
         return incident;

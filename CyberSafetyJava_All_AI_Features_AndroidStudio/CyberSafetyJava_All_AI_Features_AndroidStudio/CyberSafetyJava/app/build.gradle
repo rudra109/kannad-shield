@@ -31,14 +31,14 @@ android {
     //    Running on real phone → productFlavors { realDevice { ... } }
     //  Or just edit REAL_DEVICE_IP below and use the 'realDevice' build.
     // ─────────────────────────────────────────────────────────────────
-    def REAL_DEVICE_IP = "127.0.0.1"  // Using adb reverse for USB tunnel
+    def REAL_DEVICE_IP = "192.168.1.11"  // Configured automatically based on ipconfig
 
     flavorDimensions "target"
     productFlavors {
         // Use this when running on the Android Emulator
         emulator {
             dimension "target"
-            buildConfigField 'String', 'API_BASE_URL', '"http://10.0.2.2:8888"'
+            buildConfigField 'String', 'API_BASE_URL', "\"http://${REAL_DEVICE_IP}:8888\""
         }
         // Use this when running on a real Android device over WiFi
         realDevice {

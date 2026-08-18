@@ -190,7 +190,7 @@ function GirlMarker({ girl, onClick }) {
 }
 
 // ─── MAIN MAP COMPONENT ───────────────────────────────────────
-export default function LiveMap({ liveIncident = null, showHeatmap = true, onRedZoneAlert }) {
+export default function LiveMap({ liveIncident = null, showHeatmap = true, onRedZoneAlert, hideControls = false }) {
   const [buckets, setBuckets]     = useState([]);
   const [incidents, setIncidents] = useState([]);
   const [livePos, setLivePos]     = useState(null);
@@ -263,50 +263,62 @@ export default function LiveMap({ liveIncident = null, showHeatmap = true, onRed
   return (
     <div style={{ height: '100%', width: '100%', position: 'relative' }}>
       {/* Map Layer Controls */}
-      <div style={{
-        position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
-        display: 'flex', gap: 6, zIndex: 1000, pointerEvents: 'auto',
-        background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(12px)',
-        borderRadius: 20, padding: '6px 10px', border: '1px solid rgba(0,0,0,0.08)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-      }}>
-        {[
-          { label: '🔴 Risk Zones', key: 'zones', state: showZones, set: setShowZones },
-          { label: '💜 AI Forecast', key: 'pred', state: showPredictive, set: setShowPredictive },
-          { label: '👤 Girls', key: 'girls', state: showGirls, set: setShowGirls },
-        ].map(({ label, state, set }) => (
-          <button
-            key={label}
-            onClick={() => set(s => !s)}
-            style={{
-              padding: '4px 10px', borderRadius: 12, border: 'none', cursor: 'pointer',
-              fontSize: '0.68rem', fontWeight: 800, transition: 'all 0.15s',
-              background: state ? 'rgba(37,99,235,0.12)' : 'transparent',
-              color: state ? 'var(--accent, #2563EB)' : '#888',
-            }}
-          >
-            {label}
-          </button>
-        ))}
-        <div style={{ width: 1, background: 'rgba(0,0,0,0.1)', margin: '0 2px' }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 4, fontSize: '0.65rem', fontWeight: 700, color: '#555' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#DC2626', opacity: 0.8 }} /> Critical
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#D97706', opacity: 0.8 }} /> High
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#7C3AED', opacity: 0.8 }} /> Predicted
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} /> Girl (At Risk)
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#22C55E' }} /> Girl (Safe)
-          </span>
+      {!hideControls && (
+        <div style={{
+          position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, zIndex: 1000, pointerEvents: 'none'
+        }}>
+          {/* Toggles */}
+          <div style={{
+            display: 'flex', gap: 6, pointerEvents: 'auto', background: 'rgba(255,255,255,0.92)',
+            backdropFilter: 'blur(12px)', borderRadius: 20, padding: '6px 10px',
+            border: '1px solid rgba(0,0,0,0.08)', boxShadow: '0 4px 16px rgba(0,0,0,0.08)'
+          }}>
+            {[
+              { label: '🔴 Risk Zones', key: 'zones', state: showZones, set: setShowZones },
+              { label: '💜 AI Forecast', key: 'pred', state: showPredictive, set: setShowPredictive },
+              { label: '👤 Girls', key: 'girls', state: showGirls, set: setShowGirls },
+            ].map(({ label, state, set }) => (
+              <button
+                key={label}
+                onClick={() => set(s => !s)}
+                style={{
+                  padding: '4px 10px', borderRadius: 12, border: 'none', cursor: 'pointer',
+                  fontSize: '0.68rem', fontWeight: 800, transition: 'all 0.15s',
+                  background: state ? 'rgba(37,99,235,0.12)' : 'transparent',
+                  color: state ? 'var(--accent, #2563EB)' : '#888',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          
+          {/* Legend */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px',
+            background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)',
+            borderRadius: 12, border: '1px solid rgba(0,0,0,0.08)', pointerEvents: 'auto',
+            fontSize: '0.65rem', fontWeight: 700, color: '#555', flexWrap: 'wrap', justifyContent: 'center'
+          }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#DC2626', opacity: 0.8 }} /> Critical
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#D97706', opacity: 0.8 }} /> High
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#7C3AED', opacity: 0.8 }} /> Predicted
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} /> Girl (At Risk)
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#22C55E' }} /> Girl (Safe)
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       <MapContainer
         center={AHMEDABAD}

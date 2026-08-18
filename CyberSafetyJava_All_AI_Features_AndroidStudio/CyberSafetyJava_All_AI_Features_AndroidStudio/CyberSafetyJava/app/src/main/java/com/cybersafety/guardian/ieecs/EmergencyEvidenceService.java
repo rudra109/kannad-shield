@@ -71,9 +71,10 @@ public class EmergencyEvidenceService extends LifecycleService {
             // Extract identifiers from the triggering Intent
             String userId = intent != null ? intent.getStringExtra("USER_ID") : "UNKNOWN_USER";
             String deviceId = intent != null ? intent.getStringExtra("DEVICE_ID") : "UNKNOWN_DEVICE";
+            String incidentId = intent != null ? intent.getStringExtra("INCIDENT_ID") : null;
 
             // Begin the emergency orchestration
-            sessionManager.startSession(userId, deviceId);
+            sessionManager.startSession(userId, deviceId, incidentId);
         }
 
         // If the service is killed by the OS under extreme memory pressure, 
