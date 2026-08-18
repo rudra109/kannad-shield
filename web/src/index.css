@@ -91,35 +91,36 @@ body {
 
 .hud-dock {
   position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 0;
+  left: 0;
+  right: 0;
   display: flex;
   gap: 2px;
-  padding: 5px 8px;
+  padding: 4px 16px;
   background: var(--hud-panel);
   backdrop-filter: blur(32px);
   -webkit-backdrop-filter: blur(32px);
-  border: 1px solid var(--hud-border);
-  border-radius: 16px;
+  border: none;
+  border-top: 1px solid var(--hud-border);
+  border-radius: 0;
   pointer-events: auto;
   z-index: 100;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.6);
-  max-width: calc(100vw - 48px);
-  overflow-x: auto;
-  scrollbar-width: none;
+  box-shadow: 0 -6px 20px rgba(0,0,0,0.07), inset 0 1px 0 rgba(255,255,255,0.6);
+  justify-content: center;
+  align-items: center;
+  overflow: hidden; /* no horizontal scroll — all items must fit */
+  flex-wrap: nowrap;
 }
-.hud-dock::-webkit-scrollbar { display: none; }
 
 .hud-dock-item {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 11px;
-  border-radius: 10px;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 700;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   background: transparent;
@@ -407,6 +408,93 @@ body {
   0% { transform: scale(1); opacity: 0.8; }
   70% { transform: scale(2.2); opacity: 0; }
   100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* ── COLLAPSIBLE LEFT PANEL ─────────────────────────────────── */
+
+/* Wrapper that slides in/out */
+.left-panel-wrapper {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 70px);  /* stop above the new bottom bar */
+  overflow-y: auto;
+  overflow-x: hidden;              /* prevent horizontal bleed */
+  padding-bottom: 16px;
+  width: 360px;
+  /* smooth slide */
+  transform: translateX(0);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity  0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 1;
+  scrollbar-width: none;
+}
+.left-panel-wrapper::-webkit-scrollbar { display: none; }
+
+.left-panel-wrapper.collapsed {
+  transform: translateX(calc(-100% - 36px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── PANEL TOGGLE BUTTON ────────────────────────────────────── */
+
+.panel-toggle-btn {
+  position: fixed;
+  /* vertically centred */
+  top: 50%;
+  transform: translateY(-50%);
+  left: 14px;
+  z-index: 200;
+  width: 26px;
+  height: 52px;
+  border-radius: 8px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255,255,255,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              color 0.2s,
+              background 0.2s,
+              box-shadow 0.2s;
+  pointer-events: auto;
+}
+
+/* When panel is open, push toggle button to sit right against the panel edge */
+.panel-toggle-btn.open {
+  left: 378px; /* 24px offset + 360px panel - 6px breathing room */
+}
+
+.panel-toggle-btn:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12), 0 8px 24px rgba(0,0,0,0.10);
+}
+
+.panel-toggle-btn svg {
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+/* ── METRIC VALUE STATUS COLORS ─────────────────────────────── */
+.hud-metric-value.critical { color: var(--critical); }
+.hud-metric-value.warn     { color: var(--warn); }
+.hud-metric-value.safe     { color: var(--safe); }
+
+/* ── PULSE ANIMATION (shared) ───────────────────────────────── */
+@keyframes pulse {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0.6; transform: scale(1.15); }
 }
 
 

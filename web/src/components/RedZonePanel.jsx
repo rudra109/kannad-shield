@@ -255,7 +255,7 @@ export default function RedZonePanel({ onClose }) {
   return (
     <div className="hud-panel animate-in" style={{
       position: 'relative',
-      width: 440, maxHeight: 'calc(100vh - 200px)',
+      width: '100%', maxHeight: 'calc(100vh - 200px)',
       display: 'flex', flexDirection: 'column',
     }}>
       {/* Header */}

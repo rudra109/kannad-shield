@@ -42,13 +42,19 @@ import { LiveIncidentContext } from '../App.jsx';
 import { useContext } from 'react';
 
 export default function DashboardPage({ activeTabOverride }) {
-  const [activeTab, setActiveTab] = useState(activeTabOverride || 'awareness'); // awareness | queue | stats
+  // null = no panel open; clicking active button again closes it
+  const [activeTab, setActiveTab] = useState(activeTabOverride || null);
   const [incidents, setIncidents] = useState([]);
   const { setLiveIncident: setLiveInc } = useContext(LiveIncidentContext);
 
   useEffect(() => {
     if (activeTabOverride) setActiveTab(activeTabOverride);
   }, [activeTabOverride]);
+
+  // Toggle: clicking the already-active tab closes the panel
+  function handleTabClick(id) {
+    setActiveTab(prev => prev === id ? null : id);
+  }
 
   return (
     <>
@@ -61,9 +67,11 @@ export default function DashboardPage({ activeTabOverride }) {
         ].map(t => (
           <button
             key={t.id}
+            id={`btn-tab-${t.id}`}
             className={`hud-btn ${activeTab === t.id ? 'hud-btn-primary' : 'hud-btn-ghost'}`}
             style={{ padding: '6px 12px', fontSize: '0.7rem' }}
-            onClick={() => setActiveTab(t.id)}
+            onClick={() => handleTabClick(t.id)}
+            title={activeTab === t.id ? `Hide ${t.label}` : `Show ${t.label}`}
           >
             {t.icon} {t.label}
           </button>
@@ -136,7 +144,7 @@ export default function DashboardPage({ activeTabOverride }) {
       )}
 
       {activeTab === 'queue' && (
-        <div className="hud-panel animate-in" style={{ position: 'absolute', top: 80, right: 24, bottom: 90, width: 440 }}>
+        <div className="hud-panel animate-in" style={{ position: 'absolute', top: 80, right: 24, bottom: 46, width: 440 }}>
           <IncidentQueue onSelectIncident={setLiveInc} />
         </div>
       )}

@@ -3,7 +3,6 @@
 # =============================================================
 
 # Secrets — NEVER commit
-.env
 *.key
 *.pem
 *.crt
@@ -38,6 +37,6 @@ services/ai-engine/models/*.pkl
 Thumbs.db
 
 # IDE
-.vscode/settings.json
 .idea/
 *.swp
+config.bat
