@@ -19,10 +19,13 @@ function authMiddleware(req, res, next) {
   const token  = header.startsWith('Bearer ') ? header.slice(7) : null;
 
   if (!token) {
-    // DEVELOPMENT OVERRIDE: Allow testing without logging in
-    console.warn('[AUTH] No token provided. Injecting dummy test user for development.');
-    req.user = { sub: null, role: 'user', phone: '+910000000000' };
-    return next();
+    if (process.env.DEV_BYPASS_AUTH === 'true') {
+      // DEVELOPMENT OVERRIDE: Allow testing without logging in
+      console.warn('[AUTH] No token provided. Injecting dummy test user for development.');
+      req.user = { sub: null, role: 'user', phone: '+910000000000' };
+      return next();
+    }
+    return res.status(401).json({ error: 'missing_token', message: 'Authorization header required.' });
   }
 
   try {
